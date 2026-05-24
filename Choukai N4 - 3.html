@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Ujian Choukai</title>
+    <style>
+        :root {
+            --primary-color: #2b5876;
+            --secondary-color: #4e4376;
+            --danger-color: #ff4757;
+            --bg-color: #f5f7fa;
+            --card-bg: #ffffff;
+            --text-color: #2f3542;
+            --border-color: #dcdde1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-color) 0%, #e4ecf7 100%);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 700px;
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background-color: var(--border-color);
+            border-radius: 3px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .screen { display: none; }
+        .screen.active { display: block; animation: fadeIn 0.5s ease-in-out; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group { margin-bottom: 25px; }
+        label { display: block; font-weight: 600; margin-bottom: 10px; color: var(--secondary-color); }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+            color: var(--text-color);
+            transition: border-color 0.3s;
+            outline: none;
+        }
+
+        input[type="text"]:focus, textarea:focus { border-color: var(--primary-color); }
+        textarea { resize: vertical; min-height: 80px; }
+
+        .instruction-box {
+            background-color: #f1f2f6;
+            border-left: 5px solid var(--secondary-color);
+            padding: 20px;
+            border-radius: 4px;
+            margin-bottom: 30px;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        .audio-placeholder {
+            background: #f8f9fa;
+            border: 2px dashed var(--primary-color);
+            padding: 20px;
+            text-align: center;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }
+
+        audio { width: 100%; margin-top: 10px; }
+
+        .timer-container {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 18px;
+            color: var(--primary-color);
+        }
+
+        .timer-icon { margin-right: 8px; }
+        .timer-critical { color: var(--danger-color); animation: pulse 1s infinite; }
+
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        .btn {
+            display: inline-block;
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.3s, transform 0.2s;
+            text-align: center;
+        }
+
+        .btn:hover { opacity: 0.9; }
+        .btn:active { transform: scale(0.98); }
+        .btn-danger { background: var(--danger-color); margin-top: 20px; }
+
+        .sub-soal-card {
+            background: #fdfdfd;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .sub-soal-title {
+            font-weight: bold;
+            margin-bottom: 12px;
+            color: var(--primary-color);
+            line-height: 1.4;
+        }
+
+        .review-item { border-bottom: 1px solid var(--border-color); padding: 15px 0; }
+        .review-item:last-child { border-bottom: none; }
+        .review-q { font-weight: bold; color: var(--secondary-color); margin-bottom: 5px; }
+        .review-a {
+            white-space: pre-wrap;
+            background: #f1f2f6;
+            padding: 10px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            background-color: #2ed573;
+            color: white;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <!-- STEP 1: Input Nama -->
+    <div id="screen-name" class="screen active">
+        <div class="header">
+            <h1>Ujian Choukai Bahasa Jepang</h1>
+            <p>Silakan masukkan identitas Anda sebelum memulai ujian.</p>
+        </div>
+        <div class="form-group">
+            <label for="studentName">Masukan Nama Lengkap Anda:</label>
+            <input type="text" id="studentName" placeholder="Nama Lengkap sesuai presensi...">
+        </div>
+        <button class="btn" id="btnStart" onclick="saveName()">Mulai Ujian</button>
+    </div>
+
+    <!-- STEP 2: Instruksi Audio -->
+    <div id="screen-audio" class="screen">
+        <div class="header">
+            <h1 id="audioMondaiTitle">Mondai X</h1>
+            <p>Sesi Mendengarkan</p>
+        </div>
+        <div class="instruction-box">
+            <strong>Petunjuk:</strong><br>
+            Dengerin ceritanya sambil ditulis poin poin yg didapet
+        </div>
+        <div class="audio-placeholder">
+            <p>🎵 Putar Audio Choukai di bawah ini:</p>
+            <audio id="choukaiAudio" controls controlsList="nodownload">
+                <source id="audioSource" src="" type="audio/mpeg">
+                Browser Anda tidak mendukung elemen audio.
+            </audio>
+        </div>
+        <button class="btn" onclick="goToQuiz()">Lanjut ke Soal</button>
+    </div>
+
+    <!-- STEP 3: Pengerjaan Soal -->
+    <div id="screen-quiz" class="screen">
+        <div class="timer-container" id="timerContainer">
+            <span class="timer-icon">⏳</span> Sisa Waktu: <span id="timerDisplay">02:00</span>
+        </div>
+        <div class="header">
+            <h1 id="quizMondaiTitle">Mondai X</h1>
+            <p id="quizSoalTitle">Soal Y</p>
+        </div>
+        
+        <div id="subSoalContainer"></div>
+
+        <button class="btn" onclick="submitSoal()">Lanjut</button>
+    </div>
+
+    <!-- STEP 6: Review Halaman Akhir -->
+    <div id="screen-review" class="screen">
+        <div class="header">
+            <h1>Ulasan Jawaban Anda</h1>
+            <p>Jawaban Anda telah otomatis tersimpan ke database sistem.</p>
+        </div>
+        <div class="status-badge" id="dbStatus">Mengirim data ke database...</div>
+        
+        <div class="form-group">
+            <label>Nama Siswa:</label>
+            <input type="text" id="reviewStudentName" readonly>
+        </div>
+
+        <div id="reviewAnswersContainer" style="max-height: 300px; overflow-y: auto; margin-bottom: 20px; border: 1px solid var(--border-color); padding: 15px; border-radius: 8px;">
+        </div>
+
+        <p style="font-size: 13px; color: #7f8c8d; text-align: center;">
+            Jawaban Anda terkunci dan tidak dapat diubah kembali. Hubungi Sensei jika ada kendala.
+        </p>
+        <button class="btn btn-danger" onclick="resetQuiz()">Reset & Ulangi Ujian</button>
+    </div>
+</div>
+
+<script>
+    // URL Web App Google Apps Script
+    const SPREADSHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw60NRDQPfJ3j3g3Y5VnjNkZiogHAXxggll0J3pWYsg6M4s6PS2a7xfF_Id8qyiSWaL/exec";
+
+    // DATA SOAL N4
+    const quizData = [
+        {
+            mondai: "Mondai 1",
+            soal: "Soal 1 - 1番 (Ketemuan di Stasiun)",
+            audio: "", 
+            subSoal: [
+                { id: "M1_S1_SS1", text: "Sub Soal 1: Si cewek disuruh nunggu di mana sebelum mereka bareng-bareng pergi ke tempat acara?" },
+                { id: "M1_S1_SS2", text: "Sub Soal 2: Kenapa si cowok gak ngebiarin si cewek langsung pergi sendirian aja ke restoran tempat acara?" },
+                { id: "M1_S1_SS3", text: "Sub Soal 3: Si cewek sebenernya lagi ada di mana pas si cowok nelpon dia?" }
+            ]
+        },
+        {
+            mondai: "Mondai 1",
+            soal: "Soal 2 - 2番 (Nyari Jaket Putih)",
+            audio: "", 
+            subSoal: [
+                { id: "M1_S2_SS1", text: "Sub Soal 1: Baju warna apa yang dari awal sebenernya lagi dicari-cari sama si anak cewek?" },
+                { id: "M1_S2_SS2", text: "Sub Soal 2: Kenapa si cewek sampai bilang bapaknya \"sama sekali gak paham\" ( zenzen wakattenai )?" },
+                { id: "M1_S2_SS3", text: "Sub Soal 3: Selain warnanya putih, ada ciri-ciri unik apa lagi dari jaket yang dicari sama si cewek?" }
+            ]
+        },
+        {
+            mondai: "Mondai 1",
+            soal: "Soal 3 - 3番 (Kunjungan Pabrik)",
+            audio: "", 
+            subSoal: [
+                { id: "M1_S3_SS1", text: "Sub Soal 1: Barang apa aja yang wajib disiapin dan dibawa sama si cowok dari rumah buat kunjungan besok?" },
+                { id: "M1_S3_SS2", text: "Sub Soal 2: Kenapa si cowok sampai gak tahu sama sekali aturan barang bawaan buat besok?" },
+                { id: "M1_S3_SS3", text: "Sub Soal 3: Kenapa si cowok gak usah repot-repot bawa kamera sendiri dari rumah?" }
+            ]
+        },
+        {
+            mondai: "Mondai 1",
+            soal: "Soal 4 - 4番 (Lukisan Pemandangan di Museum)",
+            audio: "", 
+            subSoal: [
+                { id: "M1_S4_SS1", text: "Sub Soal 1: Di dalam lukisan yang lagi dijelasin sama pemandu, kira-kira lagi nunjukkin suasana di musim apa?" },
+                { id: "M1_S4_SS2", text: "Sub Soal 2: Apa alasan pemandunya bisa nebak kalau lukisan itu digambar pas musim semi?" },
+                { id: "M1_S4_SS3", text: "Sub Soal 3: Aktivitas seru apa yang diceritain sering dilakuin si pelukis di sungai itu pas dia masih kecil?" }
+            ]
+        },
+        {
+            mondai: "Mondai 1",
+            soal: "Soal 5 - 5番 (Hadiah buat Host Family)",
+            audio: "", 
+            subSoal: [
+                { id: "M1_S5_SS1", text: "Sub Soal 1: Totalnya ada berapa macam hadiah yang akhirnya bakal dikasih sama si cowok buat keluarga angkatnya ( host family )?" },
+                { id: "M1_S5_SS2", text: "Sub Soal 2: Kenapa si cewek ngusulin buat bikin surat tulisan tangan pake bahasa Jepang?" },
+                { id: "M1_S5_SS3", text: "Sub Soal 3: Ide hadiah barang apa yang akhirnya disetujuin sama si cowok?" }
+            ]
+        },
+        {
+            mondai: "Mondai 1",
+            soal: "Soal 6 - 6番 (Persiapan Hanami)",
+            audio: "", 
+            subSoal: [
+                { id: "M1_S6_SS1", text: "Sub Soal 1: Barang apa aja yang fix jadi tanggung jawab si cowok buat dibawa pas hanami besok?" },
+                { id: "M1_S6_SS2", text: "Sub Soal 2: Kenapa si cowok gak usah ikut-ikutan beli bento atau piring kertas?" },
+                { id: "M1_S6_SS3", text: "Sub Soal 3: Gimana aturan dari si cewek pas si cowok mau beli camilan buat besok?" }
+            ]
+        },
+        {
+            mondai: "Mondai 1",
+            soal: "Soal 7 - 7番 (Dompet Ketinggalan di Kereta)",
+            audio: "", 
+            subSoal: [
+                { id: "M1_S7_SS1", text: "Sub Soal 1: Kapan si cewek berencana buat pergi ngambil dompet hitamnya yang udah ketemu itu?" },
+                { id: "M1_S7_SS2", text: "Sub Soal 2: Kenapa dompetnya si cewek gak ada di stasiun tempat dia nanya sekarang?" }
+            ]
+        },
+        {
+            mondai: "Mondai 1",
+            soal: "Soal 8 - 8番 (Tempat Kerja Kelompok)",
+            audio: "", 
+            subSoal: [
+                { id: "M1_S8_SS1", text: "Sub Soal 1: Tempat mana yang akhirnya dipilih dan disepakatin buat jadi lokasi diskusi kelompok mereka besok jam 6 sore?" },
+                { id: "M1_S8_SS2", text: "Sub Soal 2: Kenapa mereka berdua langsung nyoret perpustakaan dari daftar tempat ketemuan?" },
+                { id: "M1_S8_SS3", text: "Sub Soal 3: Kenapa opsi ruang kelas 107 gak bisa dipake buat diskusi di jam 6 sore?" }
+            ]
+        },
+        {
+            mondai: "Mondai 2",
+            soal: "Soal 1 - 1番 (Tiket Kereta Shinkansen)",
+            audio: "", 
+            subSoal: [
+                { id: "M2_S1_SS1", text: "Sub Soal 1: Shinkansen jam berapa yang akhirnya dipilih dan dibeli tiketnya sama si cewek?" },
+                { id: "M2_S1_SS2", text: "Sub Soal 2: Apa masalah utama dari kereta jam 09.30 yang bikin si cewek sama sekali gak bisa naik kereta itu?" }
+            ]
+        },
+        {
+            mondai: "Mondai 2",
+            soal: "Soal 2 - 2番 (Pindahan Rumah Bulan Depan)",
+            audio: "", 
+            subSoal: [
+                { id: "M2_S2_SS1", text: "Sub Soal 1: Perubahan apa yang bakal terjadi sama rumah barunya si cewek dibanding rumah lamanya?" },
+                { id: "M2_S2_SS2", text: "Sub Soal 2: Kenapa si cewek ngebet banget mutusin buat pindah rumah bulan depan?" },
+                { id: "M2_S2_SS3", text: "Sub Soal 3: Apakah alasan pindah rumah si cewek karena rumah lamanya jelek, rusak, atau kotor? Jelaskan." }
+            ]
+        },
+        {
+            mondai: "Mondai 2",
+            soal: "Soal 3 - 3番 (Konsultasi Laporan sama Senior)",
+            audio: "", 
+            subSoal: [
+                { id: "M2_S3_SS1", text: "Sub Soal 1: Kalau percakapan mereka berdua ini terjadi di hari Rabu, hari apa mereka bakal ketemuan buat diskusi?" },
+                { id: "M2_S3_SS2", text: "Sub Soal 2: Kenapa mereka gak sepakat buat ketemuan di hari esoknya aja (hari Kamis)?" }
+            ]
+        },
+        {
+            mondai: "Mondai 2",
+            soal: "Soal 4 - 4番 (Pengumuman Cuaca Festival Pelabuhan)",
+            audio: "", 
+            subSoal: [
+                { id: "M2_S4_SS1", text: "Sub Soal 1: Cuaca di hari terakhir festival (hari ini) kayak gimana berdasarkan pengumuman dari panitia?" },
+                { id: "M2_S4_SS2", text: "Sub Soal 2: Kenapa panitia bilang cuaca mendung hari ini malah bikin orang-orang agak lega ( hotto shimasu )?" },
+                { id: "M2_S4_SS3", text: "Sub Soal 3: Kalau besok cuacanya bakal cerah dan panas lagi, apakah orang-orang masih bisa dateng ke festival pelabuhan ini?" }
+            ]
+        },
+        {
+            mondai: "Mondai 2",
+            soal: "Soal 5 - 5番 (Beli Printer Baru di Toko)",
+            audio: "", 
+            subSoal: [
+                { id: "M2_S5_SS1", text: "Sub Soal 1: Perubahan fisik apa yang paling kelihatan dari printer zaman sekarang dibanding printer zaman dulu menurut si penjual?" },
+                { id: "M2_S5_SS2", text: "Sub Soal 2: Kenapa si cowok dateng ke toko buat beli printer baru?" },
+                { id: "M2_S5_SS3", text: "Sub Soal 3: Keunggulan apa aja yang ditawarin sama printer pilihan si penjual selain ukurannya yang mini?" }
+            ]
+        },
+        {
+            mondai: "Mondai 2",
+            soal: "Soal 6 - 6番 (Pergi ke Festival Dekat Rumah)",
+            audio: "", 
+            subSoal: [
+                { id: "M2_S6_SS1", text: "Sub Soal 1: Si cewek bakal pergi nonton festival tahun ini bareng siapa?" },
+                { id: "M2_S6_SS2", text: "Sub Soal 2: Kenapa tahun ini si cewek tumben-tumbenan gak pergi ke festival bareng temen-temennya kayak biasanya?" },
+                { id: "M2_S6_SS3", text: "Sub Soal 3: Apakah hari ini si cewek ada jadwal kerja paruh waktu ( arubaito )?" }
+            ]
+        },
+        {
+            mondai: "Mondai 2",
+            soal: "Soal 7 - 7番 (Aoki-sensei Ngajar Bahasa)",
+            audio: "", 
+            subSoal: [
+                { id: "M2_S7_SS1", text: "Sub Soal 1: Dari percakapan itu, bahasa asing apa yang sebenernya paling dikuasai banget sama Aoki-sensei karena tuntutan kerjaan lamanya dulu?" },
+                { id: "M2_S7_SS2", text: "Sub Soal 2: Kenapa si cewek bisa salah paham dan ngira kalau Aoki-sensei itu adalah seorang guru bahasa Mandarin ( 中国語の先生 )?" },
+                { id: "M2_S7_SS3", text: "Sub Soal 3: Jadi, setelah dikonfirmasi kalau dia gak bisa bahasa Mandarin, mata pelajaran/bahasa apa yang sebenernya diajarin sama Aoki-sensei?" }
+            ]
+        },
+        {
+            mondai: "Mondai 3",
+            soal: "Soal 1 - 1番 (Kamar anak perempuan kotor)",
+            audio: "", 
+            subSoal: [
+                { id: "M3_S1_SS1", text: "Sub Soal 1: Apa hubungan sosial antara pembicara dengan lawan bicaranya dalam situasi ini?" },
+                { id: "M3_S1_SS2", text: "Sub Soal 2: Mengapa penggunaan pola ~nasai pada pilihan nomor 3 adalah jawaban yang paling tepat?" },
+                { id: "M3_S1_SS3", text: "Sub Soal 3: Apa makna dari pilihan nomor 1 ( 片付けていいから ), dan mengapa ungkapan itu salah digunakan oleh orang tua ke anak dalam situasi ini?" }
+            ]
+        },
+        {
+            mondai: "Mondai 3",
+            soal: "Soal 2 - 2番 (Ingin berbicara dengan atasan)",
+            audio: "", 
+            subSoal: [
+                { id: "M3_S2_SS1", text: "Sub Soal 1: Ketika berbicara dengan 上司 (atasan), hal utama apa yang harus diperhatikan dalam memilih bahasa?" },
+                { id: "M3_S2_SS2", text: "Sub Soal 2: Mengapa pilihan nomor 3 ( ちょっと相談しましょう ) kurang sopan jika diucapkan kepada atasan?" },
+                { id: "M3_S2_SS3", text: "Sub Soal 3: Apa fungsi dari kalimat 今お時間ありますか？ dalam dunia kerja di Jepang?" }
+            ]
+        },
+        {
+            mondai: "Mondai 3",
+            soal: "Soal 3 - 3番 (Guru terlihat sibuk dan ingin membantu)",
+            audio: "", 
+            subSoal: [
+                { id: "M3_S3_SS1", text: "Sub Soal 1: Mengapa pilihan nomor 3 ( お手伝いしてあげましょうか ) sangat dilarang digunakan kepada Guru/Atasan meskipun artinya \"menawarkan bantuan\"?" },
+                { id: "M3_S3_SS2", text: "Sub Soal 2: Apa perbedaan mendasar antara fungsi pola ~te kuremasen ka (pilihan 1) dengan ~mashou ka (pilihan 2)?" },
+                { id: "M3_S3_SS3", text: "Sub Soal 3: Siapa yang menerima keuntungan (benefit) jika kita mengucapkan pilihan nomor 1?" }
+            ]
+        },
+        {
+            mondai: "Mondai 3",
+            soal: "Soal 4 - 4番 (Ingin meminta tolong fotokopi kepada rekan kerja)",
+            audio: "", 
+            subSoal: [
+                { id: "M3_S4_SS1", text: "Sub Soal 1: Pada status sosial 同僚 (rekan kerja/teman) bisa menggunakan bentuk kalimat apa?" },
+                { id: "M3_S4_SS2", text: "Sub Soal 2: Mengapa pilihan nomor 3 ( ~te kurenai? ) lebih tepat dibandingkan pilihan nomor 2 dalam konteks \"meminta tolong langsung\"?" },
+                { id: "M3_S4_SS3", text: "Sub Soal 3: Jika Anda mengucapkan pilihan nomor 1 ( ~te ageru ), siapa yang sebenarnya melakukan pekerjaan fotokopi tersebut?" }
+            ]
+        },
+        {
+            mondai: "Mondai 3",
+            soal: "Soal 5 - 5番 (Salah mencatat pesanan pelanggan saat bekerja paruh waktu)",
+            audio: "", 
+            subSoal: [
+                { id: "M3_S5_SS1", text: "Sub Soal 1: Kepada siapa pembicara meminta maaf, dan bentuk kalimat (keigo) apa yang wajib digunakan?" },
+                { id: "M3_S5_SS2", text: "Sub Soal 2: Kapan situasi yang tepat untuk menggunakan ungkapan ごめんください (pilihan 2) dan お邪魔しました (pilihan 3)?" },
+                { id: "M3_S5_SS3", text: "Sub Soal 3: Mengapa kedua pilihan tersebut (pilihan 2 & 3) sama sekali tidak cocok untuk meminta maaf atas kesalahan pelayanan?" }
+            ]
+        },
+        {
+            mondai: "Mondai 4",
+            soal: "Soal 1 - 1番 (日本へ来たのはいつですか？)",
+            audio: "", 
+            subSoal: [
+                { id: "M4_S1_SS1", text: "Sub Soal 1: Kata tanya utama pada soal adalah いつ (Kapan). Informasi spesifik apa yang harus ada pada jawabannya?" },
+                { id: "M4_S1_SS2", text: "Sub Soal 2: Mengapa pilihan nomor 3 ( じゃあ 1 ヶ月半ですね ) salah? Siapa yang biasanya mengucapkan kalimat tersebut?" },
+                { id: "M4_S1_SS3", text: "Sub Soal 3: Apa perbedaan nuansa makna penggunaan kata から pada pilihan 1 dengan poin waktu pada pilihan 2?" }
+            ]
+        },
+        {
+            mondai: "Mondai 4",
+            soal: "Soal 2 - 2番 (どうしてもっと早く連絡しなかったの？)",
+            audio: "", 
+            subSoal: [
+                { id: "M4_S2_SS1", text: "Sub Soal 1: Kalimat soal memiliki nada/nuansa seperti apa? (Apakah bertanya biasa, menegur, atau memuji?)" },
+                { id: "M4_S2_SS2", text: "Sub Soal 2: Mengapa pilihan nomor 1 ( すみませんでした ) adalah satu-satunya respon yang logis untuk kalimat interogasi seperti ini?" },
+                { id: "M4_S2_SS3", text: "Sub Soal 3: Kapan kita menggunakan ungkapan お気になさらず (pilihan 2), dan mengapa haram hukumnya diucapkan oleh orang yang berbuat salah?" }
+            ]
+        },
+        {
+            mondai: "Mondai 4",
+            soal: "Soal 3 - 3番 (来週までにこの本を読んでおくように。)",
+            audio: "", 
+            subSoal: [
+                { id: "M4_S3_SS1", text: "Sub Soal 1: Apa fungsi dari pola kalimat ~te oku you ni di akhir kalimat soal?" },
+                { id: "M4_S3_SS2", text: "Sub Soal 2: Mengapa pilihan nomor 1 ( 結構です ) dan nomor 2 ( 構いませんよ ) dinilai sangat tidak sopan jika diucapkan oleh siswa kepada guru yang memberikan tugas?" },
+                { id: "M4_S3_SS3", text: "Sub Soal 3: Respon seperti apa yang wajib diberikan ketika menerima instruksi atau perintah dari otoritas yang lebih tinggi?" }
+            ]
+        },
+        {
+            mondai: "Mondai 4",
+            soal: "Soal 4 - 4番 (卒業して国に帰ったら何をするんですか？)",
+            audio: "", 
+            subSoal: [
+                { id: "M4_S4_SS1", text: "Sub Soal 1: Kalimat soal menanyakan tentang masa lalu, masa kini, atau rencana masa depan?" },
+                { id: "M4_S4_SS2", text: "Sub Soal 2: Mengapa pilihan nomor 1 dan nomor 2 salah secara struktur keterangan waktu untuk menjawab pertanyaan tersebut?" },
+                { id: "M4_S4_SS3", text: "Sub Soal 3: Apa fungsi dari pola ~tsumori desu pada pilihan jawaban nomor 3?" }
+            ]
+        },
+        {
+            mondai: "Mondai 4",
+            soal: "Soal 5 - 5番 (ちょっと手伝って欲しいんですが。)",
+            audio: "", 
+            subSoal: [
+                { id: "M4_S5_SS1", text: "Sub Soal 1: Apa maksud atau tujuan dari pembicara yang mengatakan ~te hoshii n da ga ?" },
+                { id: "M4_S5_SS2", text: "Sub Soal 2: Mengapa pilihan nomor 3 ( はい、お願いしたいです ) aneh dan salah secara logika?" },
+                { id: "M4_S5_SS3", text: "Sub Soal 3: Tunjukkan frasa mana dari pilihan nomor 1 ( はい。何ですか？ ) yang menunjukkan kesiapan untuk membantu!" }
+            ]
+        },
+        {
+            mondai: "Mondai 4",
+            soal: "Soal 6 - 6番 (この部屋ちょっと暑いですね。)",
+            audio: "", 
+            subSoal: [
+                { id: "M4_S6_SS1", text: "Sub Soal 1: Kalimat soal merupakan sebuah pernyataan tidak langsung. Apa \"keinginan tersembunyi\" dari pembicara tersebut?" },
+                { id: "M4_S6_SS2", text: "Sub Soal 2: Mengapa pilihan nomor 1 ( 窓を開けましょうか ) adalah respon yang paling peka dan tepat terhadap keluhan pembicara?" },
+                { id: "M4_S6_SS3", text: "Sub Soal 3: Di mana letak keanehan logika pada pilihan jawaban nomor 3 ( そうですね。そんなに暑くないですね )?" }
+            ]
+        },
+        {
+            mondai: "Mondai 4",
+            soal: "Soal 7 - 7番 (飲み物は後でお願いします。)",
+            audio: "", 
+            subSoal: [
+                { id: "M4_S7_SS1", text: "Sub Soal 1: Di mana kemungkinan besar situasi percakapan ini terjadi? Dan siapa yang mengucapkan kalimat soal tersebut?" },
+                { id: "M4_S7_SS2", text: "Sub Soal 2: Mengapa pilihan nomor 1 ( かしこまりました ) menjadi standar jawaban yang paling tepat untuk merespon permintaan pelanggan?" },
+                { id: "M4_S7_SS3", text: "Sub Soal 3: Apa arti dari ungkapan 結構です (pilihan 3) dalam konteks pelayanan restoran?" }
+            ]
+        },
+        {
+            mondai: "Mondai 4",
+            soal: "Soal 8 - 8番 (待ち合わせどこにしようか。)",
+            audio: "", 
+            subSoal: [
+                { id: "M4_S8_SS1", text: "Sub Soal 1: Apa kata kunci yang ada pada kalimat soal?" },
+                { id: "M4_S8_SS2", text: "Sub Soal 2: Mengapa pilihan nomor 1 ( 30分前に会おうか ) salah? Pertanyaan seperti apa yang cocok untuk jawaban nomor 1 tersebut?" },
+                { id: "M4_S8_SS3", text: "Sub Soal 3: Mengapa pilihan nomor 3 ( 受付の前だね。分かった。 ) salah secara konteks, padahal menyebutkan tempat." }
+            ]
+        }
+    ];
+
+    let state = {
+        name: "",
+        currentIndex: 0,
+        currentStep: "name",
+        answers: {}
+    };
+
+    let timerInterval = null;
+    let timeLeft = 120;
+
+    window.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('copy', (e) => e.preventDefault());
+        document.addEventListener('paste', (e) => e.preventDefault());
+        document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        try {
+            const savedState = localStorage.getItem('choukai_exam_state');
+            if (savedState) {
+                state = JSON.parse(savedState);
+                restoreSession();
+            } else {
+                showScreen('screen-name');
+            }
+        } catch (e) {
+            console.warn("Penyimpanan lokal diblokir, menjalankan tanpa memori sementara.");
+            showScreen('screen-name');
+        }
+    });
+
+    window.addEventListener('beforeunload', (e) => {
+        if (state.currentStep !== 'name' && state.currentStep !== 'review') {
+            e.preventDefault();
+            e.returnValue = 'Yakin mau di refresh? Mending g usah';
+            return 'Yakin mau di refresh? Mending g usah';
+        }
+    });
+
+    function saveState() {
+        try {
+            localStorage.setItem('choukai_exam_state', JSON.stringify(state));
+        } catch(e) {}
+    }
+
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+        updateProgressBar();
+    }
+
+    function updateProgressBar() {
+        let percent = 0;
+        if (state.currentStep === 'name') percent = 5;
+        else if (state.currentStep === 'review') percent = 100;
+        else {
+            const totalSteps = quizData.length * 2;
+            const currentStepPos = (state.currentIndex * 2) + (state.currentStep === 'quiz' ? 2 : 1);
+            percent = Math.floor((currentStepPos / totalSteps) * 90) + 5;
+        }
+        document.getElementById('progressFill').style.width = percent + '%';
+    }
+
+    function saveName() {
+        const nameInput = document.getElementById('studentName').value.trim();
+        if (!nameInput) {
+            alert('Harap isi nama lengkap Anda!');
+            return;
+        }
+        state.name = nameInput;
+        if (state.currentIndex >= quizData.length) {
+            state.currentIndex = 0;
+        }
+        goToAudioStep();
+    }
+
+    function goToAudioStep() {
+        state.currentStep = "audio";
+        saveState();
+
+        const currentData = quizData[state.currentIndex];
+        document.getElementById('audioMondaiTitle').innerText = `${currentData.mondai} - ${currentData.soal}`;
+        
+        const audioPlayer = document.getElementById('choukaiAudio');
+        const audioSource = document.getElementById('audioSource');
+        audioPlayer.pause();
+        audioSource.src = currentData.audio || ""; 
+        audioPlayer.load();
+
+        showScreen('screen-audio');
+    }
+
+    function goToQuiz() {
+        document.getElementById('choukaiAudio').pause();
+
+        state.currentStep = "quiz";
+        saveState();
+
+        const currentData = quizData[state.currentIndex];
+        document.getElementById('quizMondaiTitle').innerText = currentData.mondai;
+        document.getElementById('quizSoalTitle').innerText = currentData.soal;
+
+        const container = document.getElementById('subSoalContainer');
+        container.innerHTML = "";
+
+        const key = `${currentData.mondai}_${currentData.soal}`;
+        const existingAnswers = state.answers[key] || [];
+
+        currentData.subSoal.forEach((sub, index) => {
+            const val = existingAnswers[index] || "";
+            const div = document.createElement('div');
+            div.className = 'sub-soal-card';
+            div.innerHTML = `
+                <div class="sub-soal-title">${sub.text}</div>
+                <textarea id="ans_${index}" class="quiz-input" placeholder="Tulis jawaban Anda disini...">${val}</textarea>
+            `;
+            container.appendChild(div);
+        });
+
+        showScreen('screen-quiz');
+        startTimer();
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timeLeft = 120;
+        const display = document.getElementById('timerDisplay');
+        const container = document.getElementById('timerContainer');
+        container.classList.remove('timer-critical');
+
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            let minutes = Math.floor(timeLeft / 60);
+            let seconds = timeLeft % 60;
+
+            minutes = minutes < 10 ? "0" + minutes : minutes;
+            seconds = seconds < 10 ? "0" + seconds : seconds;
+
+            display.innerText = `${minutes}:${seconds}`;
+
+            if (timeLeft <= 30) {
+                container.classList.add('timer-critical');
+            }
+
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                alert('Waktu habis! Jawaban otomatis disimpan dan berlanjut ke sesi berikutnya.');
+                submitSoal(true);
+            }
+        }, 1000);
+    }
+
+    function submitSoal(isForced = false) {
+        clearInterval(timerInterval);
+        const currentData = quizData[state.currentIndex];
+        const key = `${currentData.mondai}_${currentData.soal}`;
+        
+        const currentAnswers = [];
+        currentData.subSoal.forEach((sub, index) => {
+            const inputVal = document.getElementById(`ans_${index}`).value.trim();
+            currentAnswers.push(inputVal || "-");
+        });
+
+        state.answers[key] = currentAnswers;
+        saveState();
+
+        if (state.currentIndex + 1 < quizData.length) {
+            state.currentIndex++;
+            goToAudioStep();
+        } else {
+            goToReviewAndSubmit();
+        }
+    }
+
+    function goToReviewAndSubmit() {
+        state.currentStep = "review";
+        saveState();
+
+        document.getElementById('reviewStudentName').value = state.name;
+        showScreen('screen-review');
+
+        const reviewContainer = document.getElementById('reviewAnswersContainer');
+        reviewContainer.innerHTML = "";
+
+        quizData.forEach(data => {
+            const key = `${data.mondai}_${data.soal}`;
+            const ansArray = state.answers[key] || [];
+            
+            let formattedText = ansArray.map(a => `- ${a}`).join('\n');
+
+            const item = document.createElement('div');
+            item.className = 'review-item';
+            item.innerHTML = `
+                <div class="review-q">${data.mondai} - ${data.soal}</div>
+                <div class="review-a">${formattedText || 'Tidak ada jawaban.'}</div>
+            `;
+            reviewContainer.appendChild(item);
+        });
+
+        sendToGoogleSheets();
+    }
+
+    function sendToGoogleSheets() {
+        const statusBadge = document.getElementById('dbStatus');
+        statusBadge.innerText = "Mengirim data ke database...";
+        statusBadge.style.backgroundColor = "#f1c40f";
+
+        const payload = {
+            "Nama": state.name
+        };
+
+        quizData.forEach(data => {
+            const key = `${data.mondai}_${data.soal}`;
+            const ansArray = state.answers[key] || [];
+            const formattedString = ansArray.map(a => `- ${a}`).join('\n');
+            payload[key] = formattedString;
+        });
+
+        // Catatan: mode 'no-cors' tidak mengizinkan kita membaca respons (success/error)
+        // dari Apps Script. Jadi kita gunakan teknik 'no-cors' agar pengiriman tetap jalan.
+        fetch(SPREADSHEET_WEB_APP_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(() => {
+            statusBadge.innerText = "Data Tersimpan di Spreadsheet";
+            statusBadge.style.backgroundColor = "#2ed573";
+        })
+        .catch(error => {
+            statusBadge.innerText = "Gagal mengirim data.";
+            statusBadge.style.backgroundColor = "#e74c3c";
+        });
+    }
+
+    function restoreSession() {
+        if (state.currentStep === 'name') {
+            showScreen('screen-name');
+        } else if (state.currentStep === 'audio') {
+            if (state.currentIndex >= quizData.length) {
+                state.currentIndex = 0;
+                showScreen('screen-name');
+            } else {
+                goToAudioStep();
+            }
+        } else if (state.currentStep === 'quiz') {
+            if (state.currentIndex >= quizData.length) {
+                state.currentIndex = 0;
+                showScreen('screen-name');
+            } else {
+                goToQuiz();
+            }
+        } else if (state.currentStep === 'review') {
+            goToReviewAndSubmit();
+        }
+    }
+
+    function resetQuiz() {
+        if (confirm("Apakah Anda yakin ingin mereset ujian ini? Semua jawaban saat ini akan dihapus dari browser.")) {
+            clearInterval(timerInterval);
+            try { localStorage.removeItem('choukai_exam_state'); } catch(e) {}
+            state = {
+                name: "",
+                currentIndex: 0,
+                currentStep: "name",
+                answers: {}
+            };
+            document.getElementById('studentName').value = "";
+            showScreen('screen-name');
+        }
+    }
+</script>
+
+</body>
+</html>
